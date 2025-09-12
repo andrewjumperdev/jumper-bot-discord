@@ -1,34 +1,38 @@
 const { findProductByMessage, createProductEmbed } = require('../services/products');
-const db = require('../services/firebase');
+const { createTicket } = require('../services/tickets');
 
 module.exports = {
     name: 'messageCreate',
     async execute(message, client) {
         if (message.author.bot) return;
 
-        // Solo responder si el bot es mencionado
-        if (!message.mentions.has(client.user)) return;
+        const msg = message.content.toLowerCase().trim();
 
-        const msg = message.content.toLowerCase();
-
-        // Saludo
-        if (msg.includes('hola')) return message.reply('¡Hola! 👋 Soy Jumper-Bot, tu asistente de ventas. Puedo ayudarte a crear tickets y gestionar leads.');
-
-        // Help
-        if (msg.includes('help')) return message.reply('Aquí tienes los comandos disponibles: `/lead` para CRM, `ticket:` para crear tickets y mencionar productos para info.');
-
-        // Tickets
+        // ---------------- Tickets (funcionan sin mención) ----------------
         if (msg.startsWith('ticket:')) {
             const content = message.content.slice(7).trim();
-            if (!content) return message.reply('Describe tu problema después de "ticket:".');
+            if (!content) return message.reply('Por favor describe tu problema después de "ticket:".');
+
             try {
-                const ticketRef = db.ref('tickets').push();
-                await ticketRef.set({ userId: message.author.id, userTag: message.author.tag, content, status:'abierto', createdAt: Date.now() });
-                return message.reply('✅ Tu ticket ha sido creado. Nuestro equipo te contactará pronto.');
+                const ticketId = await createTicket(message.author, content);
+                return message.reply(`✅ Tu ticket ha sido creado (ID: ${ticketId}). Nuestro equipo te contactará pronto.`);
             } catch (err) {
-                console.error(err);
-                return message.reply('❌ Error creando ticket.');
+                console.error('Error creando ticket:', err);
+                return message.reply('❌ Error creando ticket. Intenta de nuevo más tarde.');
             }
+        }
+
+        // ---------------- Saludos y productos (solo si se menciona) ----------------
+        if (!message.mentions.has(client.user)) return;
+
+        // Saludo
+        if (msg.includes('hola')) {
+            return message.reply('¡Hola! 👋 Soy Jumper-Bot, tu asistente de ventas. Puedo ayudarte a crear tickets y gestionar leads.');
+        }
+
+        // Help
+        if (msg.includes('help')) {
+            return message.reply('Aquí tienes los comandos disponibles: `/lead` para CRM, `ticket:` para crear tickets y mencionar productos para info.');
         }
 
         // Productos
