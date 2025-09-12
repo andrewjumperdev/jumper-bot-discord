@@ -1,4 +1,4 @@
-const { findProductByMessage, createProductEmbed } = require('../services/products');
+const { findProductByMessage, createProductEmbed, getAllProductsList } = require('../services/products');
 const { createTicket } = require('../services/tickets');
 
 module.exports = {
@@ -8,7 +8,7 @@ module.exports = {
 
         const msg = message.content.toLowerCase().trim();
 
-        // ---------------- Tickets (funcionan sin mención) ----------------
+        // ---------------- Tickets ----------------
         if (msg.startsWith('ticket:')) {
             const content = message.content.slice(7).trim();
             if (!content) return message.reply('Por favor describe tu problema después de "ticket:".');
@@ -32,14 +32,28 @@ module.exports = {
 
         // Help
         if (msg.includes('help')) {
-            return message.reply('Aquí tienes los comandos disponibles: `/lead` para CRM, `ticket:` para crear tickets y mencionar productos para info.');
+            const productList = getAllProductsList(); // reutilizando función existente
+            return message.reply(
+                `Aquí tienes los comandos disponibles:\n` +
+                '- `/lead` → Para CRM y gestión de leads.\n' +
+                '- `ticket: [tu problema]` → Para crear un ticket de soporte.\n' +
+                '- Menciona un producto por nombre o ID → Para obtener información detallada.\n' +
+                '- `productos` → Muestra la lista completa de productos con su ID.\n\n' +
+                `📦 **Productos disponibles:**\n${productList}`
+            );
         }
 
-        // Productos
+        // Mostrar producto si se menciona
         const product = findProductByMessage(msg);
         if (product) {
             const { embed, row } = createProductEmbed(product);
             return message.reply({ embeds: [embed], components: [row] });
+        }
+
+        // ---------------- Comando lista de productos ----------------
+        if (msg === 'productos') {
+            const productList = getAllProductsList(); // reutilizando función existente
+            return message.reply(`📦 **Lista de productos disponibles:**\n${productList}`);
         }
     }
 };

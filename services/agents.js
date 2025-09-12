@@ -1,4 +1,4 @@
-module.exports = [
+const agents = [
   {
     id: 'agente-whatsapp',
     name: 'Agente WhatsApp - Agendador de Citas',
@@ -271,3 +271,5 @@ module.exports = [
     color: '#20B2AA'
   }
 ];
+
+module.exports = agents;

@@ -1,34 +1,58 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const productsData = require('./productsData');
+const agents = require('./agents');
+
+function getAllProductsList() {
+  return agents.map(p => `**${p.name}** → \`${p.id}\``).join('\n');
+}
+
 
 function findProductByMessage(msg) {
-  return productsData.find(p => msg.includes(p.id.toLowerCase()));
+  return agents.find(
+    agent =>
+      msg.toLowerCase().includes(agent.id.toLowerCase()) ||
+      msg.toLowerCase().includes(agent.name.toLowerCase())
+  );
 }
 
 function createProductEmbed(product) {
   const embed = new EmbedBuilder()
     .setTitle(product.name)
     .setDescription(product.description)
-    .setColor(product.color)
-    .setURL(product.url)
+    .setColor(product.color || '#00BFFF')
+    .setURL(product.url || '')
     .setTimestamp();
 
-  embed.addFields(
-    { name: '🔧 Funcionalidades', value: product.functionalities.join('\n'), inline: false },
-    { name: '🎯 Beneficios', value: product.benefits.join('\n'), inline: false },
-    { name: '📂 Casos de Uso', value: product.cases.join('\n'), inline: false },
-    { name: '💡 Ejemplo', value: product.example, inline: false },
-    { name: '💰 Precios', value: `Pro: $${product.prices.pro.price} | Mantenimiento: $${product.prices.pro.maintenance}\nNormal: $${product.prices.normal.price} | Mantenimiento: $${product.prices.normal.maintenance}`, inline: false }
-  );
+  if (product.functionalities)
+    embed.addFields({ name: '🔧 Funcionalidades', value: product.functionalities.join('\n'), inline: false });
+
+  if (product.benefits)
+    embed.addFields({ name: '🎯 Beneficios', value: product.benefits.join('\n'), inline: false });
+
+  if (product.cases)
+    embed.addFields({ name: '📂 Casos de Uso', value: product.cases.join('\n'), inline: false });
+
+  if (product.example)
+    embed.addFields({ name: '💡 Ejemplo', value: product.example, inline: false });
+
+  if (product.prices)
+    embed.addFields({
+      name: '💰 Precios',
+      value: `Pro: $${product.prices.pro.price} | Mantenimiento: $${product.prices.pro.maintenance}\n` +
+             `Normal: $${product.prices.normal.price} | Mantenimiento: $${product.prices.normal.maintenance}`,
+      inline: false
+    });
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setLabel('Más información')
       .setStyle(ButtonStyle.Link)
-      .setURL(product.url)
+      .setURL(product.url || '#')
   );
 
   return { embed, row };
 }
 
-module.exports = { findProductByMessage, createProductEmbed };
+
+
+module.exports = { findProductByMessage, createProductEmbed, getAllProductsList };
+
